@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Capacidade de rede: onde satura primeiro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{--brand:#2F5BD3;--accent:#F2A65A;--bg-subtle:#0E1224;--surface:#1A2040;--raised:#262D52;--border:#2E3660;--text:#EEF1F8;--muted:#AAB3D4;--faint:#8590B8;
+--blue-300:#A9C1FF;--ok:#7BD9A2;--warn:#F6C86B;--danger:#F5A3A3;--danger-strong:#D0392E;--danger-s:rgba(245,163,163,.14);--warn-s:rgba(246,200,107,.14);
+--navy-950:#0B0E1E;--navy-700:#2E3660;--navy-600:#454E7E;
+--r-card:16px;--r-chip:6px;--r-pill:9999px;--shadow:0 12px 32px rgba(0,0,0,.45);
+--f-display:"Space Grotesk","Segoe UI",Roboto,Arial,sans-serif;--f-body:Inter,"Segoe UI",Roboto,Arial,sans-serif;--f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,rgba(47,91,211,.30),transparent 60%),var(--bg-subtle);color:var(--text);font:400 16px/1.55 var(--f-body)}
+.wrap{max-width:1180px;margin:auto;padding:0 28px}
+.hero{padding:56px 0 28px}.eyebrow{font:600 12px var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--blue-300)}
+h1{font:700 46px/1.04 var(--f-display);letter-spacing:-.02em;margin:10px 0 14px}h1 em{font-style:normal;color:var(--accent)}
+.lead{font-size:18px;color:var(--muted);max-width:780px;margin:0}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin:28px 0 8px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-card);padding:18px}
+.kpi b{display:block;font:700 34px/1 var(--f-display);letter-spacing:-.02em}.kpi span{font:500 13px var(--f-body);color:var(--muted)}
+.kpi.alto b{color:var(--danger)}.kpi.medio b{color:var(--warn)}.kpi.ok b{color:var(--ok)}
+section{padding:34px 0}h2{font:700 28px/1.15 var(--f-display);letter-spacing:-.01em;margin:0 0 6px}h2+p{color:var(--muted);margin:0 0 18px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-card);box-shadow:var(--shadow)}
+.largo{width:min(1640px,calc(100vw - 32px));margin-left:calc(50% - min(820px,50vw - 16px))}
+.mapa{position:relative;overflow:hidden}.mapa .rolo{overflow-x:auto;position:relative}.mapa svg{display:block;width:100%;min-width:1180px;height:auto}
+.eq{cursor:pointer}.eq:hover .chassi{stroke:#A9C1FF;stroke-width:2}
+.ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--border)}
+.ctrl button{font:600 13px var(--f-body);color:var(--muted);background:transparent;border:1px solid var(--border);padding:7px 12px;border-radius:var(--r-pill);cursor:pointer}
+.ctrl button.on{background:var(--brand);border-color:var(--brand);color:#fff}.ctrl .sp{flex:1}
+.aviso{padding:8px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:rgba(47,91,211,.16);border-bottom:1px solid var(--border)}
+.lgt{font:700 14px var(--f-display);color:#fff;text-transform:uppercase;letter-spacing:.04em;background:var(--brand);padding:2px 10px;border-radius:6px}
+.lgx{font:500 13px var(--f-body);color:var(--muted);flex:1;min-width:220px}.lgcs{display:flex;gap:8px;flex-wrap:wrap}
+.lgc{font:500 13px var(--f-body);padding:2px 10px;border-radius:9999px;border:1.5px solid var(--navy-600);background:var(--navy-950)}.lgc b{font:700 14px var(--f-mono)}
+.lgc.ok{border-color:var(--ok)}.lgc.ok b{color:var(--ok)}.lgc.medio{border-color:var(--warn)}.lgc.medio b{color:var(--warn)}
+.lgc.alto{border-color:var(--danger-strong)}.lgc.alto b{color:var(--danger)}.lgc.crit{border-color:#FF3B5C;background:rgba(255,59,92,.18)}.lgc.crit b{color:#FF8FA3}
+.leg{display:flex;flex-wrap:wrap;gap:14px;font:500 12px var(--f-body);color:var(--muted)}.leg i{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.tip{position:absolute;pointer-events:none;background:var(--navy-950);border:1px solid var(--navy-600);border-radius:10px;padding:10px 12px;font:500 13px var(--f-body);box-shadow:var(--shadow);opacity:0;transition:opacity .12s;max-width:280px}
+.tip b{font:600 14px var(--f-display)}.tip .m{font-family:var(--f-mono);color:var(--blue-300)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.alerta{border-radius:var(--r-card);padding:20px;border:1px solid var(--border);background:var(--surface);position:relative;overflow:hidden}
+.alerta:before{content:"";position:absolute;inset:0 auto 0 0;width:5px}.alerta.alto:before{background:var(--danger-strong)}.alerta.medio:before{background:var(--warn)}
+.alerta .tag{display:inline-block;font:700 11px var(--f-body);letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:var(--r-chip);margin-bottom:10px}
+.alto .tag{background:var(--danger-s);color:var(--danger)}.medio .tag{background:var(--warn-s);color:var(--warn)}
+.alerta h3{font:600 20px/1.2 var(--f-display);margin:0 0 8px}.alerta p{color:var(--muted);margin:0 0 10px;font-size:15px}
+.big{font:700 34px/1 var(--f-display);letter-spacing:-.02em}.big small{font:500 13px var(--f-body);color:var(--muted);margin-left:6px}
+.n1{margin-top:14px;padding:12px;border-radius:10px;background:var(--bg-subtle);font-size:14px}.n1 .row{display:flex;justify-content:space-between;margin:4px 0}
+.gauge{height:10px;border-radius:5px;background:var(--navy-700);overflow:hidden;margin-top:6px}.gauge i{display:block;height:100%;border-radius:5px}
+table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;font:600 12px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--faint);padding:12px 14px;border-bottom:1px solid var(--border)}
+td{padding:11px 14px;border-bottom:1px solid rgba(46,54,96,.6)}.num{text-align:right;font-family:var(--f-mono);white-space:nowrap}
+.barra{height:8px;border-radius:4px;background:var(--navy-700);min-width:120px;overflow:hidden}.barra i{display:block;height:100%;border-radius:4px;background:var(--ok)}
+.n-medio .barra i{background:var(--warn)}.n-alto .barra i{background:var(--danger-strong)}.n-alto td:first-child{font-weight:600}
+.tabela{overflow-x:auto}.sub{font:600 20px var(--f-display);margin:28px 0 4px}.nota{color:var(--muted);margin:0 0 14px;font-size:15px}
+.passos{counter-reset:p}.passo{display:flex;gap:16px;padding:16px 0;border-bottom:1px solid var(--border)}.passo:before{counter-increment:p;content:counter(p);flex:0 0 34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--brand);font:700 15px var(--f-display)}
+.passo h4{margin:2px 0 4px;font:600 17px var(--f-display)}.passo p{margin:0;color:var(--muted);font-size:15px}
+footer{padding:34px 0 50px;color:var(--faint);font-size:13px;border-top:1px solid var(--border);margin-top:20px}
+@media (max-width:860px){.kpis{grid-template-columns:repeat(2,1fr)}.grid3{grid-template-columns:1fr}h1{font-size:34px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<section class="hero">
+<div class="eyebrow">Engenharia de rede · Planejamento de capacidade</div>
+<h1>A rede aguenta o pico.<br><em>O núcleo é o próximo gargalo.</em></h1>
+<p class="lead">Um provedor de fibra regional com 7 PoPs e 31 equipamentos: nenhum dos 34 enlaces passou de 80% da capacidade na última semana. Mas o caminho que leva toda a internet (Borda → Core → BNG → agregação) chega a 72% no pico da noite e <b>não aguenta a perda de um membro do LAG</b>.</p>
+<div class="kpis">
+<div class="kpi ok"><b>0</b><span>enlaces acima de 80%</span></div>
+<div class="kpi medio"><b>6</b><span>enlaces acima de 40%</span></div>
+<div class="kpi alto"><b>72%</b><span>pico do núcleo</span></div>
+<div class="kpi alto"><b>97%</b><span>núcleo se 1 membro cair</span></div>
+<div class="kpi medio"><b>2</b><span>enlaces ainda em 1G</span></div>
+</div>
+</section>
+
+<section id="mapa" class="largo">
+<h2>Mapa de banda por PoP e rack</h2>
+<p>Cada PoP com os seus racks e os equipamentos desenhados pelo painel frontal. A espessura e a velocidade das partículas mostram o uso; a cor, quanto da capacidade foi usada. LAGs entre PoPs aparecem membro a membro. Passe o mouse num cabo ou num equipamento.</p>
+<div class="card mapa">
+<div class="ctrl"><button data-m="pico" class="on">Pico 7 dias</button><button data-m="agora">Agora</button><button data-m="n1">1 membro cai</button><button data-m="proj">Em 1 ano</button><button data-m="projn1">1 ano + 1 membro cai</button><span class="sp"></span>
+<div class="leg"><span><i style="background:var(--ok)"></i>&lt;40%</span><span><i style="background:var(--warn)"></i>40–70%</span><span><i style="background:var(--danger-strong)"></i>70–90%</span><span><i style="background:repeating-linear-gradient(90deg,#FF3B5C 0 7px,transparent 7px 11px)"></i>&ge;90%</span><span><i style="background:repeating-linear-gradient(90deg,#F6C86B 0 5px,transparent 5px 8px)"></i>1G</span><span><i style="background:repeating-linear-gradient(90deg,#FF3B5C 0 2px,transparent 2px 6px)"></i>membro fora</span></div></div>
+<div class="aviso" id="modo-aviso"></div>
+<div class="rolo"><svg id="sv" viewBox="0 0 1922 804" role="img" aria-label="Mapa de banda por PoP e rack"></svg><div class="tip" id="tip"></div></div>
+</div>
+</section>
+
+<section>
+<h2>Pontos de atenção</h2>
+<p>"N-1" é o que acontece se um dos membros do LAG cair.</p>
+<div class="grid3">
+<div class="alerta alto"><span class="tag">Alto · Capacidade</span><h3>Núcleo a 72% no pico</h3>
+<p>Três LAGs de 4×10G em série carregam toda a internet. O pico é estável há semanas, mas sobra pouco.</p>
+<div class="big">72%<small>da capacidade</small></div>
+<div class="n1"><div class="row"><span>Folga no pico</span><b>28%</b></div><div class="row"><span>Se 1 membro cair</span><b style="color:var(--danger)">97%</b></div><div class="gauge"><i style="width:97%;background:var(--danger-strong)"></i></div></div></div>
+<div class="alerta medio"><span class="tag">Médio · Redundância</span><h3>LAGs de acesso de 2×10G</h3>
+<p>Folgados hoje, mas um membro sozinho não segura o pico. O mais carregado é OLT 1 – SW 1 (LAG 2x10G).</p>
+<div class="big">46%<small>da capacidade</small></div>
+<div class="n1"><div class="row"><span>Se 1 membro cair</span><b style="color:var(--warn)">92%</b></div><div class="gauge"><i style="width:92%;background:var(--warn)"></i></div></div></div>
+<div class="alerta medio"><span class="tag">Médio · Gargalo 1G</span><h3>Um PoP ainda depende de 1G</h3>
+<p>2 enlaces de 1G em cascata: uso baixo, mas teto fixo e sem redundância. Se o equipamento do meio cair, o PoP inteiro cai junto. A troca para 10G já está planejada.</p></div>
+</div>
+</section>
+
+<section>
+<h2>Projeção para daqui 1 ano</h2>
+<p>Banda de pico de hoje × crescimento da base nos últimos 120 dias (+15,3% ao ano). O objetivo é prever quais enlaces saturam e quando.</p>
+<div class="card tabela"><table><thead><tr><th>Enlace</th><th>Cenário</th><th class="num">Uso hoje</th><th class="num">Em 1 ano</th><th class="num">Chega a 80% em</th></tr></thead><tbody><tr class="n-alto"><td>BNG – CORE (LAG 4x10G)</td><td>1 membro a menos</td><td class="num">94%</td><td class="num">109%</td><td class="num"><b>já</b></td></tr><tr class="n-alto"><td>CORE – BORDA (LAG 4x10G)</td><td>1 membro a menos</td><td class="num">95%</td><td class="num">110%</td><td class="num"><b>já</b></td></tr><tr class="n-alto"><td>OLT 1 – SW 1 (LAG 2x10G)</td><td>1 membro a menos</td><td class="num">92%</td><td class="num">106%</td><td class="num"><b>já</b></td></tr><tr class="n-alto"><td>SW 1 – BNG (LAG 4x10G)</td><td>1 membro a menos</td><td class="num">97%</td><td class="num">111%</td><td class="num"><b>já</b></td></tr><tr class="n-alto"><td>OLT 2 – OLT 1 (LAG 2x10G)</td><td>1 membro a menos</td><td class="num">76%</td><td class="num">88%</td><td class="num"><b>~4 meses</b></td></tr><tr class="n-alto"><td>SW 1 – BNG (LAG 4x10G)</td><td>normal</td><td class="num">72%</td><td class="num">83%</td><td class="num"><b>~8 meses</b></td></tr><tr class="n-alto"><td>CORE – BORDA (LAG 4x10G)</td><td>normal</td><td class="num">72%</td><td class="num">83%</td><td class="num"><b>~9 meses</b></td></tr><tr class="n-alto"><td>BNG – CORE (LAG 4x10G)</td><td>normal</td><td class="num">71%</td><td class="num">82%</td><td class="num"><b>~10 meses</b></td></tr><tr class="n-alto"><td>OLT 6 – SW 1 (LAG 2x10G)</td><td>1 membro a menos</td><td class="num">70%</td><td class="num">81%</td><td class="num"><b>~11 meses</b></td></tr><tr class="n-medio"><td>OLT 16 – SW 1 (LAG 2x10G)</td><td>1 membro a menos</td><td class="num">60%</td><td class="num">69%</td><td class="num"><b>~25 meses</b></td></tr></tbody></table></div>
+<p class="nota" style="margin-top:12px">Núcleo em 1 ano: <b>83%</b> no pico; passa de 80% em <b>~8 meses</b>. Com 1 membro a menos ele já está acima disso hoje.</p>
+</section>
+
+<section>
+<h2>Todos os enlaces</h2>
+<p>Pico do sentido mais carregado na última semana (máximo por hora).</p>
+<div class="card tabela"><table><thead><tr><th>Enlace</th><th class="num">Capacidade</th><th>Uso do pico</th><th class="num">%</th><th class="num">Em 1 ano</th><th class="num">80% em</th></tr></thead><tbody><tr class="n-alto"><td>SW 1 – BNG (LAG 4x10G)</td><td class="num">40G</td><td><div class="barra"><i style="width:72%"></i></div></td><td class="num">72%</td><td class="num">83%</td><td class="num">~8 meses</td></tr><tr class="n-alto"><td>CORE – BORDA (LAG 4x10G)</td><td class="num">40G</td><td><div class="barra"><i style="width:72%"></i></div></td><td class="num">72%</td><td class="num">83%</td><td class="num">~9 meses</td></tr><tr class="n-alto"><td>BNG – CORE (LAG 4x10G)</td><td class="num">40G</td><td><div class="barra"><i style="width:71%"></i></div></td><td class="num">71%</td><td class="num">82%</td><td class="num">~10 meses</td></tr><tr class="n-medio"><td>OLT 7 – OLT 6</td><td class="num">10G</td><td><div class="barra"><i style="width:48%"></i></div></td><td class="num">48%</td><td class="num">55%</td><td class="num">> 3 anos</td></tr><tr class="n-medio"><td>OLT 1 – SW 1 (LAG 2x10G)</td><td class="num">20G</td><td><div class="barra"><i style="width:46%"></i></div></td><td class="num">46%</td><td class="num">53%</td><td class="num">> 3 anos</td></tr><tr class="n-medio"><td>OLT 16 – OLT 17</td><td class="num">10G</td><td><div class="barra"><i style="width:42%"></i></div></td><td class="num">42%</td><td class="num">48%</td><td class="num">> 3 anos</td></tr><tr class="n-ok"><td>OLT 2 – OLT 1 (LAG 2x10G)</td><td class="num">20G</td><td><div class="barra"><i style="width:38%"></i></div></td><td class="num">38%</td><td class="num">44%</td><td class="num">> 3 anos</td></tr><tr class="n-ok"><td>OLT 4 – OLT 2</td><td class="num">10G</td><td><div class="barra"><i style="width:36%"></i></div></td><td class="num">36%</td><td class="num">41%</td><td class="num">> 3 anos</td></tr><tr class="n-ok"><td>OLT 6 – SW 1 (LAG 2x10G)</td><td class="num">20G</td><td><div class="barra"><i style="width:35%"></i></div></td><td class="num">35%</td><td class="num">41%</td><td class="num">> 3 anos</td></tr><tr class="n-ok"><td>OLT 16 – SW 1 (LAG 2x10G)</td><td class="num">20G</td><td><div class="barra"><i style="width:30%"></i></div></td><td class="num">30%</td><td class="num">34%</td><td class="num">> 3 anos</td></tr><tr class="n-ok"><td>OLT 3 – OLT 2</td><td class="num">10G</td><td><div class="barra"><i style="width:29%"></i></div></td><td class="num">29%</td><td class="num">33%</td><td class="num">> 3 anos</td></tr><tr class="n-ok"><td>OLT 12 – SW 1</td><td class="num">10G</td><td><div class="barra"><i style="width:26%"></i></div></td><td class="num">26%</td><td class="num">30%</td><td class="num">> 3 anos</td></tr><tr class="n-ok"><td>OLT 10 – SW 1</td><td class="num">10G</td><td><div class="barra"><i style="width:26%"></i></div></td><td class="num">26%</td><td class="num">29%</td><td class="num">> 3 anos</td></tr><tr class="n-ok"><td>OLT 7 – OLT 8</td><td class="num">10G</td><td><div class="barra"><i style="width:23%"></i></div></td><td class="num">23%</td><td class="num">27%</td><td class="num">> 3 anos</td></tr><tr class="n-ok"><td>OLT 15 – SW 1</td><td class="num">10G</td><td><div class="barra"><i style="width:20%"></i></div></td><td class="num">20%</td><td class="num">24%</td><td class="num">> 3 anos</td></tr><tr class="n-ok"><td>SW 3 – OLT 23</td><td class="num">10G</td><td><div class="barra"><i style="width:20%"></i></div></td><td class="num">20%</td><td class="num">22%</td><td class="num">> 3 anos</td></tr><tr class="n-medio"><td>OLT 25 – OLT 24</td><td class="num">1G</td><td><div class="barra"><i style="width:19%"></i></div></td><td class="num">19%</td><td class="num">21%</td><td class="num">> 3 anos</td></tr><tr class="n-ok"><td>OLT 13 – SW 1</td><td class="num">10G</td><td><div class="barra"><i style="width:18%"></i></div></td><td class="num">18%</td><td class="num">21%</td><td class="num">> 3 anos</td></tr><tr class="n-medio"><td>OLT 24 – OLT 23</td><td class="num">1G</td><td><div class="barra"><i style="width:18%"></i></div></td><td class="num">18%</td><td class="num">21%</td><td class="num">> 3 anos</td></tr><tr class="n-ok"><td>OLT 11 – SW 1</td><td class="num">10G</td><td><div class="barra"><i style="width:17%"></i></div></td><td class="num">17%</td><td class="num">20%</td><td class="num">> 3 anos</td></tr><tr class="n-ok"><td>OLT 4 – OLT 5</td><td class="num">10G</td><td><div class="barra"><i style="width:17%"></i></div></td><td class="num">17%</td><td class="num">20%</td><td class="num">> 3 anos</td></tr><tr class="n-ok"><td>OLT 16 – OLT 18</td><td class="num">10G</td><td><div class="barra"><i style="width:16%"></i></div></td><td class="num">16%</td><td class="num">18%</td><td class="num">> 3 anos</td></tr><tr class="n-ok"><td>OLT 8 – OLT 9</td><td class="num">10G</td><td><div class="barra"><i style="width:15%"></i></div></td><td class="num">15%</td><td class="num">17%</td><td class="num">> 3 anos</td></tr><tr class="n-ok"><td>SW 1 – SW 3</td><td class="num">100G</td><td><div class="barra"><i style="width:9%"></i></div></td><td class="num">9%</td><td class="num">10%</td><td class="num">> 3 anos</td></tr><tr class="n-ok"><td>OLT 21 – SW 3</td><td class="num">10G</td><td><div class="barra"><i style="width:8%"></i></div></td><td class="num">8%</td><td class="num">9%</td><td class="num">> 3 anos</td></tr><tr class="n-ok"><td>SW 3 – OLT 22</td><td class="num">10G</td><td><div class="barra"><i style="width:6%"></i></div></td><td class="num">6%</td><td class="num">7%</td><td class="num">> 3 anos</td></tr><tr class="n-ok"><td>SW 1 – SW 2</td><td class="num">10G</td><td><div class="barra"><i style="width:6%"></i></div></td><td class="num">6%</td><td class="num">7%</td><td class="num">> 3 anos</td></tr><tr class="n-ok"><td>SW 1 – SW PARCEIRO (rota B)</td><td class="num">10G</td><td><div class="barra"><i style="width:6%"></i></div></td><td class="num">6%</td><td class="num">6%</td><td class="num">> 3 anos</td></tr><tr class="n-ok"><td>SW 3 – SW 2</td><td class="num">10G</td><td><div class="barra"><i style="width:6%"></i></div></td><td class="num">6%</td><td class="num">6%</td><td class="num">> 3 anos</td></tr><tr class="n-ok"><td>SW 1 – SW PARCEIRO (rota A)</td><td class="num">10G</td><td><div class="barra"><i style="width:5%"></i></div></td><td class="num">5%</td><td class="num">6%</td><td class="num">> 3 anos</td></tr><tr class="n-ok"><td>OLT 14 – SW 1</td><td class="num">10G</td><td><div class="barra"><i style="width:3%"></i></div></td><td class="num">3%</td><td class="num">3%</td><td class="num">> 3 anos</td></tr><tr class="n-ok"><td>OLT 19 – SW 2</td><td class="num">10G</td><td><div class="barra"><i style="width:1%"></i></div></td><td class="num">1%</td><td class="num">1%</td><td class="num">> 3 anos</td></tr><tr class="n-ok"><td>OLT 20 – SW 2</td><td class="num">10G</td><td><div class="barra"><i style="width:0%"></i></div></td><td class="num">0%</td><td class="num">0%</td><td class="num">> 3 anos</td></tr><tr class="n-ok"><td>OLT 4 – OLT 6 (backup)</td><td class="num">10G</td><td><div class="barra"><i style="width:0%"></i></div></td><td class="num">0%</td><td class="num">0%</td><td class="num">> 3 anos</td></tr></tbody></table></div>
+</section>
+
+<section>
+<h2>O que se faz com isso</h2>
+<div class="passos">
+<div class="passo"><div><h4>Ampliar o núcleo antes que o pico encoste</h4><p>Um 5º membro em cada LAG ou a migração para 100G. A projeção dá ~8 meses até 80%; o prazo de compra e instalação precisa caber antes disso.</p></div></div>
+<div class="passo"><div><h4>Tratar redundância como capacidade</h4><p>Um LAG "folgado" que vai a 97% com um membro fora não é redundante. O alarme precisa avisar quando o N-1 deixa de caber, não só quando o enlace satura.</p></div></div>
+<div class="passo"><div><h4>Medir o enlace pelo tráfego, não pela etiqueta</h4><p>Cruzando o que um lado envia com o que o outro recebe, apareceram um enlace desenhado que não existia e um LAG contado pela metade. A documentação errada mostrava a rede mais folgada do que ela é.</p></div></div>
+</div>
+</section>
+</main>
+<footer><div class="wrap">Dados reais de um provedor regional (11/2026), anonimizados: nomes de PoPs e equipamentos, fabricantes e modelos foram substituídos, e a banda aparece só em percentual da capacidade. Valores = máximo por hora; picos mais curtos podem ter passado um pouco acima.</div></footer>
+<script>
+
+
+function MapaBanda(root, D) {
+const {EQS, POPS, ENL, COLS} = D;
+const C = {ok: "#7BD9A2", medio: "#F6C86B", alto: "#D0392E", crit: "#FF3B5C"};
+
+const LAG = D.LAGF || {};
+const sv = root.querySelector("#sv"), tip = root.querySelector("#tip"), NS = "http://www.w3.org/2000/svg";
+const P = Object.fromEntries(EQS.map(e => [e.id, e]));
+
+const DES = [];
+ENL.forEach(e => {
+  if (!e.membros || !e.membros.length) { DES.push(Object.assign(e, {lag: null})); return; }
+  e.membros.forEach((m, i) => DES.push({a: e.a, b: e.b, nome: `${e.nome} · membro ${i + 1}`, lag: e, mi: i, src: m,
+    porta: `${m.pa} ↔ ${m.pb}`, cap: m.cap, m80: null}));
+});
+const RACK = {}; POPS.forEach(p => p.racks.forEach((r, i) => { r.pop = p.sigla; r.i = i; RACK[r.id] = r; }));
+function el(t, a, p) { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); (p || sv).appendChild(e); return e; }
+function txt(p, x, y, s, a) { const t = el("text", Object.assign({x, y, fill: "#F2F2F2", "font-family": "Inter, sans-serif", "font-size": 11}, a || {}), p); t.textContent = s; return t; }
+
+const defs = el("defs", {});
+const gPop = el("g", {}), gCabo = el("g", {}), gEq = el("g", {}), gPart = el("g", {"pointer-events": "none"}), gRot = el("g", {"pointer-events": "none"});
+[["metal", "#3A3F5E", "#262A44"], ["metalclaro", "#D9DCE6", "#AEB3C4"]].forEach(([id, a, b]) => {
+  const lg = el("linearGradient", {id, x1: 0, y1: 0, x2: 0, y2: 1}, defs);
+  el("stop", {offset: 0, "stop-color": a}, lg); el("stop", {offset: 1, "stop-color": b}, lg); });
+
+const ORG_E = 46, ORG_D = 74;
+POPS.forEach(p => {
+  el("rect", {x: p.x, y: p.y, width: p.w, height: p.h, rx: 18, fill: p.ext ? "rgba(18,21,46,.5)" : "rgba(51,56,86,.45)", stroke: p.ext ? "#8D96BD" : "#444A6D", "stroke-dasharray": p.ext ? "6 5" : ""}, gPop);
+  el("rect", {x: p.x + 16, y: p.y + 14, width: 44, height: 22, rx: 6, fill: p.ext ? "#565D85" : "#1E3C91"}, gPop);
+  txt(gPop, p.x + 38, p.y + 29.5, p.sigla, {"text-anchor": "middle", "font-weight": 700, "font-size": 12, "font-family": "Space Grotesk, sans-serif"});
+  txt(gPop, p.x + 70, p.y + 30, p.nome, {"font-weight": 600, "font-size": 15, "font-family": "Space Grotesk, sans-serif"});
+  txt(gPop, p.x + p.w - 16, p.y + 30, p.ext ? "rede de terceiros" : p.racks.length + (p.racks.length > 1 ? " racks · " : " rack · ") + p.n + " equip.", {"text-anchor": "end", fill: "#8D96BD", "font-size": 11});
+  p.racks.forEach(r => {
+    el("rect", {x: r.x, y: r.y, width: r.w, height: r.h, rx: 6, fill: "#12152E", stroke: p.ext ? "#444A6D" : "#565D85", "stroke-width": 1.5, "stroke-dasharray": p.ext ? "4 4" : ""}, gPop);
+    el("rect", {x: r.x + 4, y: r.y + 22, width: ORG_E - 10, height: r.h - 30, rx: 4, fill: "#191C36", stroke: "#2F3354"}, gPop);       
+    el("rect", {x: r.x + r.w - ORG_D + 6, y: r.y + 22, width: ORG_D - 10, height: r.h - 30, rx: 4, fill: "#191C36", stroke: "#2F3354"}, gPop); 
+    [r.x + ORG_E - 4, r.x + r.w - ORG_D + 2].forEach(xr => { el("rect", {x: xr - 2, y: r.y + 22, width: 4, height: r.h - 30, fill: "#2A2E4A"}, gPop);
+      for (let y = r.y + 28; y < r.y + r.h - 10; y += 10) el("circle", {cx: xr, cy: y, r: 1.2, fill: "#565D85"}, gPop); });   
+    if (r.nome) txt(gPop, r.x + 10, r.y + 16, r.nome.toUpperCase(), {fill: "#B4BCDE", "font-size": 10, "font-weight": 700, "letter-spacing": ".12em"});
+  });
+});
+
+function portas(g, x, y, n, w, h, gap, cor, borda) { for (let i = 0; i < n; i++) el("rect", {x: x + i * (w + gap), y, width: w, height: h, rx: 1, fill: cor, stroke: borda || "none", "stroke-width": .6}, g); }
+function leds(g, x, y, cores) { cores.forEach((c, i) => el("circle", {cx: x + i * 7, cy: y, r: 2, fill: c}, g)); }
+function marca(g, x, y, s, cor) { return txt(g, x, y, s, {fill: cor, "font-size": 8, "font-weight": 700, "letter-spacing": ".06em"}); }
+function frente(e) {
+  const g = el("g", {class: "eq", transform: `translate(${e.x},${e.y})`}, gEq);
+  const w = e.w, h = e.h, f = e.fam, cy = h / 2;
+  const RH = Math.min(9, (h - 14) / 2), RY = l => (h - 2 * RH - 3) / 2 + l * (RH + 3);   
+  const claro = f === "olt_cx8" || f === "olt_cx4" || f === "olt_cx8p";
+  el("rect", {class: "chassi", x: 0, y: 0, width: w, height: h, rx: 3, fill: claro ? "url(#metalclaro)" : "url(#metal)", stroke: "#12152E", "stroke-width": 1}, g);
+  el("rect", {x: -3, y: 2, width: 3, height: h - 4, fill: "#8D96BD"}, g); el("rect", {x: w, y: 2, width: 3, height: h - 4, fill: "#8D96BD"}, g); 
+  txt(g, 7, 14, e.nome, {fill: claro ? "#20254B" : "#F2F2F2", "font-size": 13, "font-weight": 700, "font-family": "Space Grotesk, sans-serif"});
+  const m = h - 7;
+  if (f === "pon_m" || f === "pon_g" || f === "pon_p") {
+    const npon = f === "pon_g" ? 32 : f === "pon_m" ? 16 : 8, linhas = f === "pon_g" ? 4 : 2, porLinha = npon / linhas;
+    const ph = Math.min(linhas > 2 ? 7 : 9, (h - 10) / linhas - 2), y0 = (h - linhas * (ph + 2)) / 2 + 1;
+    for (let l = 0; l < linhas; l++) portas(g, 76, y0 + l * (ph + 2), porLinha, f === "pon_g" ? 4.2 : f === "pon_m" ? 5.6 : 9, ph, 1.6, "#0B0D1E", "#5B8BFF");
+    portas(g, 172, cy - 8, f === "pon_m" ? 4 : 2, 7, 16, 2, "#0B0D1E", "#7BD9A2");      
+    marca(g, 8, m, e.marca, "#7396E4"); leds(g, 208, 7, ["#7BD9A2", "#7BD9A2", "#F6C86B"]);
+  } else if (f === "sw_agg" || f === "sw_parceiro") {
+    const borda = f === "sw_agg" ? "#8D96BD" : "#B4BCDE";
+    for (let l = 0; l < 2; l++) portas(g, 76, RY(l), f === "sw_agg" ? 24 : 12, f === "sw_agg" ? 3.4 : 7, RH, 1.2, "#0B0D1E", borda);
+    if (f === "sw_agg") { portas(g, 184, RY(0), 3, 9, RH, 2, "#0B0D1E", "#B877D9"); portas(g, 184, RY(1), 3, 9, RH, 2, "#0B0D1E", "#B877D9"); } 
+    marca(g, 8, m, e.marca, f === "sw_agg" ? "#F2A65A" : "#B4BCDE");
+    if (f === "sw_parceiro") leds(g, 196, 8, ["#7BD9A2", "#7BD9A2"]);
+  } else if (f === "sw_core") {
+    for (let l = 0; l < 2; l++) portas(g, 76, RY(l), 24, 3.4, RH, 1.2, "#0B0D1E", "#9B5CF6");
+    marca(g, 8, m, e.marca, "#9B5CF6"); leds(g, 200, 8, ["#7BD9A2", "#7BD9A2", "#7BD9A2"]);
+  } else if (f === "rt_bng") {
+    for (let l = 0; l < 2; l++) { portas(g, 76, RY(l), 8, 5.5, RH, 1.8, "#0B0D1E", "#8D96BD");
+      portas(g, 136, RY(l), 10, 5, RH, 1.6, "#0B0D1E", "#7BD9A2"); }
+    marca(g, 8, m, e.marca, "#F2A65A");
+  } else if (f === "rt_chassi") {
+    for (let s = 0; s < 4; s++) { el("rect", {x: 76 + s * 36, y: 4, width: 33, height: h - 8, rx: 2, fill: "#1A1D33", stroke: "#444A6D"}, g);
+      portas(g, 80 + s * 36, h * .22, 4, 5, 8, 2, "#0B0D1E", "#8D96BD"); portas(g, 80 + s * 36, h * .22 + 13, 4, 5, 8, 2, "#0B0D1E", "#8D96BD");
+      el("rect", {x: 80 + s * 36, y: h - 14, width: 25, height: 4, rx: 1, fill: "#2A2E4A"}, g); }
+    marca(g, 8, m, e.marca, "#F2A65A"); leds(g, 222, 10, ["#7BD9A2"]);
+  } else if (f === "olt_cx8") {
+    portas(g, 76, cy - 8, 8, 9, 16, 2.4, "#20254B", "#20254B"); portas(g, 168, cy - 8, 4, 8, 16, 2.2, "#3D4260", "#F6C86B");
+    marca(g, 8, m, e.marca, "#1E3C91"); leds(g, 212, 8, ["#22A35E", "#22A35E"]);
+  } else if (f === "olt_cx4" || f === "olt_cx8p") {
+    portas(g, 76, cy - 8, f === "olt_cx8p" ? 8 : 4, 9, 16, 2.4, "#20254B", "#20254B"); portas(g, 178, cy - 8, 2, 9, 16, 2.4, "#3D4260", "#22A35E");
+    marca(g, 8, m, e.marca, "#0E7C3A"); leds(g, 212, 8, ["#22A35E", "#22A35E"]);
+  }
+  e._g = g;
+  g.addEventListener("mousemove", ev => mostra(ev, `<b>${e.nome}</b>${e.ping === 0 ? " <span style='color:#FF3B5C'><b>· SEM RESPOSTA (ping)</b></span>" : ""}<br>${e.modelo}<br><span style="color:#8D96BD">${e.popnome}${e.pop !== "EXT" ? " · " + e.rack.split("-").slice(1).join("-") : ""}</span>` + resumoEq(e.id)));
+  g.addEventListener("mouseleave", esconde);
+  e._halo = el("rect", {x: -5, y: -4, width: w + 10, height: h + 8, rx: 6, fill: "none", stroke: "#D0392E", "stroke-width": 2, opacity: 0, "pointer-events": "none"}, g);
+}
+EQS.forEach(frente);
+
+const cy = q => q.y + q.h / 2;
+const canais = {};
+function canal(id, x0, passo, dir, outer) { return canais[id] = canais[id] || {id, x0, passo, dir, outer, cabos: []}; }
+DES.forEach(e => {
+  const a = P[e.a], b = P[e.b];
+  let ch, sa, sb;
+  if (a.rack === b.rack) {
+    const r = RACK[a.rack];
+    if (e.nucleo) { ch = canal("oe:" + r.id, r.x + ORG_E - 13, -9, 1, 0); sa = sb = "e"; }
+    else { ch = canal("od:" + r.id, r.x + r.w - ORG_D + 13, 9, 1, 0); sa = sb = "d"; }
+  } else if (a.pop === b.pop) {
+    const [ra, rb] = [RACK[a.rack], RACK[b.rack]], [l, rr] = ra.i < rb.i ? [ra, rb] : [rb, ra];
+    ch = canal("rg:" + l.id, (l.x + l.w + rr.x) / 2, 8, 0, 1);
+    sa = ra.i < rb.i ? "d" : "e"; sb = ra.i < rb.i ? "e" : "d";
+  } else if (a.col === b.col) {
+    if (a.col === 0) { ch = canal("out0", COLS[0][0] - 16, -10, 1, 2); sa = sb = "e"; }
+    else if (a.col === 2) { ch = canal("out2", COLS[2][1] + 16, 10, 1, 2); sa = sb = "d"; }
+    else { ch = canal("gap1", (COLS[1][1] + COLS[2][0]) / 2, 10, 0, 2); sa = sb = "d"; }
+  } else {
+    if (Math.abs(a.col - b.col) !== 1) throw new Error("enlace entre colunas nao vizinhas: " + e.nome);
+    const gap = Math.min(a.col, b.col);
+    ch = canal("gap" + gap, (COLS[gap][1] + COLS[gap + 1][0]) / 2, 10, 0, 2);
+    sa = a.col < b.col ? "d" : "e"; sb = a.col < b.col ? "e" : "d";
+  }
+  e._ch = ch; e._sa = sa; e._sb = sb; ch.cabos.push(e);
+});
+
+const lados = {};
+DES.forEach(e => { [[e.a, e._sa, e.b], [e.b, e._sb, e.a]].forEach(([q, s, o]) => (lados[q + s] = lados[q + s] || {q, s, l: []}).l.push({e, q, o})); });
+Object.values(lados).forEach(L => { const q = P[L.q];
+  L.l.forEach(c => { c.dy = cy(P[c.o]) - cy(q); c.k = c.e._ch.outer * 1e5 + Math.abs(c.dy); });
+  const sobe = L.l.filter(c => c.dy < 0).sort((x, y) => y.k - x.k), desce = L.l.filter(c => c.dy >= 0).sort((x, y) => x.k - y.k);
+  L.l = sobe.concat(desce); });
+function portas_() { Object.values(lados).forEach(L => { const q = P[L.q], n = L.l.length;
+  L.l.forEach((c, i) => { const y = q.y + (i + 1) * q.h / (n + 1), x = L.s === "d" ? q.x + q.w + 3 : q.x - 3;
+    if (c.q === c.e.a) c.e._pa = [x, y]; else c.e._pb = [x, y]; }); }); }
+portas_();
+function faixaX(ch, i) { if (ch.dir === 0) { const n = ch.cabos.length; return ch.x0 + (i - (n - 1) / 2) * ch.passo; } return ch.x0 + i * ch.passo; }
+function monta() { Object.values(canais).forEach(ch => ch.cabos.forEach((e, i) => {
+  const x = faixaX(ch, i); e._pts = [e._pa, [x, e._pa[1]], [x, e._pb[1]], e._pb]; })); }
+function segs(e) { const s = []; for (let i = 1; i < e._pts.length; i++) s.push([e._pts[i - 1], e._pts[i]]); return s; }
+function cruza(s, t) { 
+  const [h, v] = s[0][1] === s[1][1] ? [s, t] : [t, s];
+  if (h[0][1] !== h[1][1] || v[0][0] !== v[1][0]) return 0;
+  const x = v[0][0], y = h[0][1], hx0 = Math.min(h[0][0], h[1][0]), hx1 = Math.max(h[0][0], h[1][0]), vy0 = Math.min(v[0][1], v[1][1]), vy1 = Math.max(v[0][1], v[1][1]);
+  return x > hx0 + .5 && x < hx1 - .5 && y > vy0 + .5 && y < vy1 - .5 ? 1 : 0;
+}
+function sobrepoe(s, t) { 
+  if (s[0][1] === s[1][1] && t[0][1] === t[1][1] && Math.abs(s[0][1] - t[0][1]) < 2) {
+    const a0 = Math.min(s[0][0], s[1][0]), a1 = Math.max(s[0][0], s[1][0]), b0 = Math.min(t[0][0], t[1][0]), b1 = Math.max(t[0][0], t[1][0]);
+    return Math.min(a1, b1) - Math.max(a0, b0) > 1 ? 1 : 0; }
+  if (s[0][0] === s[1][0] && t[0][0] === t[1][0] && Math.abs(s[0][0] - t[0][0]) < 2) {
+    const a0 = Math.min(s[0][1], s[1][1]), a1 = Math.max(s[0][1], s[1][1]), b0 = Math.min(t[0][1], t[1][1]), b1 = Math.max(t[0][1], t[1][1]);
+    return Math.min(a1, b1) - Math.max(a0, b0) > 1 ? 1 : 0; }
+  return 0;
+}
+function conta() { let c = 0, o = 0; const S = DES.map(segs);
+  for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) for (const s of S[i]) for (const t of S[j]) { c += cruza(s, t); o += sobrepoe(s, t); }
+  return {cruzamentos: c, sobreposicoes: o}; }
+function nota() { portas_(); monta(); const r = conta(); return r.sobreposicoes * 1e4 + r.cruzamentos * 100 + comprimento() / 1e4; }
+function comprimento() { return DES.reduce((s, e) => s + Math.abs(e._pts[1][0] - e._pa[0]) + Math.abs(e._pts[2][0] - e._pb[0]), 0); }
+
+Object.values(canais).forEach(ch => { portas_(); ch.cabos.sort((a, b) => Math.abs(a._pa[1] - a._pb[1]) - Math.abs(b._pa[1] - b._pb[1])); });
+
+const listas = Object.values(canais).map(c => c.cabos).concat(Object.values(lados).map(L => L.l)).filter(l => l.length > 1);
+let atual = nota(), aval = 0;
+for (let melhorou = true; melhorou && aval < 4000;) { melhorou = false;
+  for (const l of listas) for (let i = 0; i + 1 < l.length; i++) {
+    [l[i], l[i + 1]] = [l[i + 1], l[i]]; const n = nota(); aval++;
+    if (n < atual - 1e-9) { atual = n; melhorou = true; } else [l[i], l[i + 1]] = [l[i + 1], l[i]]; } }
+nota();
+window.AVAL = aval;
+window.ROTAS = conta();
+window.CRUZ = (() => { const S = DES.map(segs), out = []; for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++)
+  for (const s of S[i]) for (const u of S[j]) if (cruza(s, u)) out.push(DES[i].nome + " x " + DES[j].nome); return out; })();   
+
+function dist(pts) { let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return L; }
+function ponto(pts, t) { let alvo = t * dist(pts); for (let i = 1; i < pts.length; i++) { const s = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  if (alvo <= s) { const k = s ? alvo / s : 0; return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * k, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * k]; } alvo -= s; } return pts[pts.length - 1]; }
+function caminho(pts) {
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 1; i < pts.length - 1; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], [x2, y2] = pts[i + 1];
+    const r = Math.min(7, Math.hypot(x1 - x0, y1 - y0) / 2, Math.hypot(x2 - x1, y2 - y1) / 2);
+    d += ` L${x1 - Math.sign(x1 - x0) * r},${y1 - Math.sign(y1 - y0) * r} Q${x1},${y1} ${x1 + Math.sign(x2 - x1) * r},${y1 + Math.sign(y2 - y1) * r}`; }
+  const l = pts[pts.length - 1]; return d + ` L${l[0]},${l[1]}`;
+}
+
+let modo = D.modo || "pico"; const parts = [];
+function nivel(e, u) { return u >= .9 ? "crit" : u >= .7 ? "alto" : (u >= .4 || e.um_g) ? "medio" : "ok"; }
+const backup = e => /backup/i.test(e.nome);
+function base(e) { return (modo === "agora" ? e.agora : (modo === "proj" || modo === "projn1") ? e.proj : e.pico) || 0; }
+const semDado = e => modo === "agora" && e.agora == null;
+const simN1 = () => modo === "n1" || modo === "projn1";
+function valor(e) {
+  if (e.lag) { 
+    const L = e.lag, n = L.membros.length;
+    if (simN1()) return e.mi === n - 1 ? {bps: 0, cap: e.cap, caiu: true} : {bps: base(L) / (n - 1), cap: e.cap};
+    return {bps: base(e), cap: e.cap};
+  }
+  const cap = simN1() && LAG[e.nome] ? e.cap * LAG[e.nome] : e.cap;
+  return {bps: base(e), cap};
+}
+
+const fora = e => (e.status != null && e.status !== 1) || (!!e.lag && !!valor(e).caiu);
+function fmt(b) { return (b * 100).toFixed(0) + "%"; }
+function capTxt(c, e) { return (e && (e.capTxt || (e.lag && e.lag.capTxt))) || ""; }
+function meses(m) { return m === null ? "mais de 3 anos" : m === 0 ? "já passou" : "~" + Math.round(m) + " meses"; }
+function mostra(ev, h) { const box = sv.parentNode, r = box.getBoundingClientRect(); tip.innerHTML = h;
+  let x = ev.clientX - r.left + box.scrollLeft + 14; if (x > box.scrollLeft + r.width - 280) x -= 300;
+  tip.style.left = x + "px"; tip.style.top = (ev.clientY - r.top + 14) + "px"; tip.style.opacity = 1; }
+function esconde() { tip.style.opacity = 0; }
+const ROT = {pico: "Pico 7 dias", agora: "Agora", n1: "Pico, LAG degradado", proj: "Em 1 ano", projn1: "Em 1 ano, LAG degradado"};
+function resumoEq(id) {
+  const ls = ENL.filter(e => e.a === id || e.b === id); if (!ls.length) return "";
+  return "<br>" + ls.map(e => { const v = valor(e), u = v.bps / v.cap, nf = DES.filter(d => d.lag === e && fora(d)).length;
+    return (nf ? `<span style="color:#FF3B5C">● ${nf} membro(s) fora · </span>` : "") + `<span style="color:${C[nivel(e, u)]}">●</span> ${ls.filter(x => (x.a === id ? x.b : x.a) === (e.a === id ? e.b : e.a)).length > 1 ? e.nome : P[e.a === id ? e.b : e.a].nome} · <span class="m">${(u * 100).toFixed(0)}%</span> de ${capTxt(0, e)}`; }).join("<br>");
+}
+
+const ocupado = EQS.map(q => [q.x - 6, q.y - 2, q.x + q.w + 6, q.y + q.h + 2]);
+function livre(b) { return !ocupado.some(o => b[0] < o[2] && o[0] < b[2] && b[1] < o[3] && o[1] < b[3]); }
+DES.forEach(e => {
+  const d = caminho(e._pts); e._L = dist(e._pts);
+  e._casca = el("path", {d, fill: "none", stroke: "#12152E", "stroke-linecap": "round", "stroke-linejoin": "round"}, gCabo);
+  e._base = el("path", {d, fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round"}, gCabo);
+  const hit = el("path", {d, fill: "none", stroke: "transparent", "stroke-width": 10, style: "cursor:pointer"}, gCabo);
+  hit.addEventListener("mousemove", ev => { const v = valor(e), u = v.bps / v.cap;
+    if (e.lag) { const L = e.lag, vl = valor(L), ul = vl.bps / vl.cap;
+      mostra(ev, `<b>${L.nome}</b> · membro ${e.mi + 1} de ${L.membros.length}<br><span style="color:#8D96BD">${e.porta}</span><br>`
+        + (e.status != null && e.status !== 1 ? `<span style='color:#FF3B5C'><b>MEMBRO FORA</b>${e.porque ? " · " + e.porque : ""}</span><br>` : "<span style='color:#7BD9A2'>membro ativo</span><br>")
+        + `${ROT[modo]} no membro: <span class="m">${(u * 100).toFixed(0)}%</span> da capacidade`
+        + (modo === "pico" || modo === "n1" ? `<br>Pico do membro em: ${e.quando}` : "")
+        + `<br><b>LAG inteiro</b>: <span class="m">${(ul * 100).toFixed(0)}%</span> da capacidade`
+        + ((modo === "n1" || modo === "projn1") ? "<br><span style='color:#F5A3A3'>simulação: LAG com 1 membro a menos</span>" : "")
+        + (modo === "proj" || modo === "projn1" ? `<br>LAG passa de 80% em: <b>${meses(L.m80)}</b>` : "")); return; }
+    if (semDado(e)) { mostra(ev, `<b>${e.nome}</b><br><span style="color:#8D96BD">sem dado recente</span>`); return; }
+    mostra(ev, `<b>${e.nome}</b><br>` + (fora(e) ? `<span style='color:#FF3B5C'><b>ENLACE FORA</b>${e.porque ? " · " + e.porque : ""}</span><br>` : "")
+      + (backup(e) ? "<span style='color:#8D96BD'>enlace de backup: sem tráfego em operação normal</span><br>" : "")
+      + `${ROT[modo]}: <span class="m">${(u * 100).toFixed(0)}%</span> da capacidade (${e.capTxt})`
+      + (modo === "pico" || modo === "n1" ? "<br>Pico em: " + e.quando : "")
+      + ((modo === "n1" || modo === "projn1") && LAG[e.nome] ? "<br><span style='color:#F5A3A3'>com 1 membro a menos</span>" : "")
+      + (modo === "proj" || modo === "projn1" ? `<br>Passa de 80% em: <b>${meses(e.m80)}</b>` : "")
+      + (e.um_g ? "<br><span style='color:#F6C86B'>enlace de 1G: teto fixo, sem redundância</span>" : "")); });
+  hit.addEventListener("mouseleave", esconde);
+
+  {
+    const s = (e.lag ? "10G" : capTxt(e.cap, e)) + (e.lag ? ` ${e.mi + 1}/${e.lag.membros.length}` : ""), F = 9, L = s.length * F * .62 + 6, cand = [];
+    const sg = []; for (let i = 1; i < e._pts.length; i++) sg.push([e._pts[i - 1], e._pts[i]]);
+    const comp = ([p, q]) => Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]);
+    sg.sort((a, b) => (b[0][0] === b[1][0]) - (a[0][0] === a[1][0]) || comp(b) - comp(a));   
+
+    for (const lado of [0, 1, -1]) for (const [p, q] of sg) { const vert = p[0] === q[0]; if (comp([p, q]) < L + 6) continue;
+      for (const f of [.5, .32, .68, .18, .82, .1, .9]) { const x = p[0] + (q[0] - p[0]) * f, y = p[1] + (q[1] - p[1]) * f;
+        if (vert) { const xx = x + lado * (F / 2 + 3.5); cand.push({x: xx, y, rot: 1, b: [xx - F / 2 - 1, y - L / 2, xx + F / 2 + 1, y + L / 2]}); }
+        else { const yy = lado < 0 ? y + F + 3.5 : y - 3.5; cand.push({x, y: yy, rot: 0, b: [x - L / 2, yy - F - .5, x + L / 2, yy + 2.5]}); } } }
+    const alheios = DES.filter(o => o !== e).flatMap(o => o._pts.slice(1).map((q, i) => [o._pts[i], q]));
+    const cobre = b => alheios.some(([p, q]) => { const x0 = Math.min(p[0], q[0]) - 1.5, x1 = Math.max(p[0], q[0]) + 1.5, y0 = Math.min(p[1], q[1]) - 1.5, y1 = Math.max(p[1], q[1]) + 1.5;
+      return b[0] < x1 && x0 < b[2] && b[1] < y1 && y0 < b[3]; });
+
+    let c = cand.find(c => livre(c.b) && !cobre(c.b));
+    if (!c && e.lag) e._semEspaco = true;   
+    if (!c) { 
+      const [p0, p1] = [e._pts[0], e._pts[1]], dx = Math.sign(p1[0] - p0[0]) || 1;
+      for (const [pa, pb] of [[e._pts[0], e._pts[1]], [e._pts[3], e._pts[2]]]) for (const dy of [-6.5, 6.5 + F]) {
+        const x = pb[0] + (Math.sign(pb[0] - pa[0]) || dx) * (L / 2 + 3), y = pa[1] + dy, bb = [x - L / 2, y - F - .5, x + L / 2, y + 2.5];
+        const cc = {x, y, rot: 0, b: bb}; if (livre(bb) && !cobre(bb)) { c = cc; break; } }
+    }
+    if (c) { ocupado.push(c.b);
+      e._rot = txt(gRot, 0, 0, s, {"text-anchor": "middle", "dominant-baseline": c.rot ? "central" : "auto", "font-size": F,
+        "font-weight": 600, "font-family": "JetBrains Mono, monospace", fill: "#B4BCDE", stroke: "#12152E", "stroke-width": 3,
+        "paint-order": "stroke", transform: `translate(${c.x},${c.y})` + (c.rot ? " rotate(-90)" : "")}); }
+  }
+  const n = Math.max(2, Math.round(e._L / 46));
+  for (let i = 0; i < n; i++) parts.push({e, t: i / n, c: el("circle", {r: 2.2, fill: "#fff"}, gPart)});
+});
+
+DES.filter(e => e._semEspaco).forEach(e => { const irmao = DES.find(o => o.lag === e.lag && o !== e && o._rot);
+  if (irmao) { irmao._rotLag = true; irmao._rot.textContent = `LAG ${e.lag.membros.length}×10G`; e._rotDoLag = irmao; } });
+
+function largura(e, u) { return e.nucleo ? 3 + Math.min(1, u) * 6 : 1.6 + Math.min(1, u) * 2.4; }
+function pinta() {
+  const quente = new Set();
+  DES.forEach(e => { if (e.lag) Object.assign(e, {cap: e.src.cap, pico: e.src.pico, proj: e.src.proj, agora: e.src.agora,
+      status: e.src.status, quando: e.src.quando, porque: e.src.porque}); });
+  DES.forEach(e => { const v = valor(e), u = v.bps / v.cap, off = fora(e), sd = !off && semDado(e), nv = off ? "crit" : sd ? "ok" : nivel(e, u);
+    e._u = u; e._cor = sd ? "#565D85" : C[nv]; e._off = off || sd;
+    const w = off ? 2 : largura(e, u);
+    e._base.setAttribute("stroke", e._cor); e._base.setAttribute("stroke-opacity", nv === "ok" ? .65 : .95);
+    e._base.setAttribute("stroke-width", w.toFixed(1)); e._casca.setAttribute("stroke-width", (w + 2.4).toFixed(1));
+    e._base.setAttribute("stroke-dasharray", off ? "2 5" : nv === "crit" ? "10 6" : e.um_g ? "5 4" : backup(e) && v.bps / v.cap < .001 ? "12 7" : "");
+    if (e._rot) { const s = e._rotLag ? `LAG ${e.lag.membros.length}×10G` : (e.lag ? "10G" : simN1() && LAG[e.nome] ? (e.capTxt === "40G" ? "30G" : "10G") : capTxt(0, e)) + (e.lag ? ` ${e.mi + 1}/${e.lag.membros.length}` : "");
+      if (e._rot.textContent !== s) e._rot.textContent = s; }
+    if (e._rot) e._rot.setAttribute("fill", off ? "#FF8FA3" : sd ? "#565D85" : nv === "ok" ? "#B4BCDE" : C[nv]);
+    if (nv === "alto" || nv === "crit") { quente.add(e.a); quente.add(e.b); } });
+  EQS.forEach(q => { const caiu = q.ping === 0, on = caiu || quente.has(q.id);
+    q._halo.setAttribute("opacity", on ? 1 : 0); q._halo.setAttribute("stroke", caiu ? "#FF3B5C" : "#D0392E"); q._halo.setAttribute("stroke-width", caiu ? 3.5 : 2);
+    q._halo.style.animation = on ? `pulsa ${caiu ? .8 : 1.6}s ease-in-out infinite` : "none"; });
+  const aviso = root.querySelector("#modo-aviso");
+  if (aviso) aviso.innerHTML = legendaModo();
+}
+
+const curto = n => n.replace(/ \(.*\)$/, "").replace(/ – .*/, m => m);
+const pctU = u => Math.round(u * 100) + "%";
+const fmtG = b => (b * 100).toFixed(0) + "%";
+function usoDe(e) { const v = valor(e); return {v, u: v.cap ? v.bps / v.cap : 0}; }
+function pior(lst) { return lst.reduce((m, e) => { const x = usoDe(e); return !m || x.u > m.u ? Object.assign(x, {e}) : m; }, null); }
+function chip(txt, nv, dica) { return `<span class="lgc ${nv || ""}"${dica ? ` title="${dica}"` : ""}>${txt}</span>`; }
+function legendaModo() {
+  const nuc = ENL.filter(e => e.nucleo);
+  const lags = ENL.filter(e => e.membros && e.membros.length);
+  const n = pior(nuc), r = pior(ENL.filter(e => !nuc.includes(e)));
+  const ch = [];
+  const cNuc = extra => n && ch.push(chip(`Núcleo <b>${pctU(n.u)}</b>${extra || ""}`, nivel(n.e, n.u)));
+  const cResto = () => r && ch.push(chip(`${curto(r.e.nome)} <b>${pctU(r.u)}</b>`, nivel(r.e, r.u)));
+  const cLags = () => lags.forEach(e => { const x = usoDe(e); ch.push(chip(`LAG ${P[e.a].nome} <b>${pctU(x.u)}</b>`, nivel(e, x.u))); });
+  let tit, txt;
+  const proj = D.projCurta || "projeção indisponível";
+  if (modo === "agora") {
+    tit = "Agora"; txt = "último valor coletado · cor = uso da capacidade · partícula = banda";
+    cNuc(); cResto();
+    const fora_ = DES.filter(e => e.status != null && e.status !== 1), sd = ENL.filter(e => e.agora == null);
+    const semPing = EQS.filter(q => q.ping === 0);
+    if (semPing.length) ch.push(chip(semPing.length <= 2 ? `SEM PING: <b>${semPing.map(q => q.nome).join(", ")}</b>` : `<b>${semPing.length}</b> sem ping`, "crit", semPing.map(q => q.nome).join(" | ")));
+    const nomeF = e => e.lag ? `${P[e.a].nome} m${e.mi + 1}` : curto(e.nome);
+    if (fora_.length) ch.push(chip(fora_.length <= 2 ? `FORA: <b>${fora_.map(nomeF).join(", ")}</b>` : `<b>${fora_.length}</b> fora`, "crit", fora_.map(e => e.nome).join(" | ")));
+    else if (sd.length) ch.push(chip(`<b>${sd.length}</b> sem dado`, "medio", sd.map(e => e.nome).join(" | ")));
+    else ch.push(chip("todos ativos", "ok"));
+  } else if (modo === "pico") {
+    tit = "Pico 7 dias"; txt = "maior valor por hora nos últimos 7 dias";
+    cNuc(n ? ` · ${n.e.quando}` : ""); cResto();
+    if (n) ch.push(chip(`folga núcleo <b>${((1 - n.u) * 100).toFixed(0)}%</b>`, ""));
+  } else if (modo === "n1") {
+    tit = "1 membro cai"; txt = "pico 7 dias com 1 membro a menos · núcleo 40→30G · LAGs 20→10G · pontilhado = membro derrubado";
+    cNuc(); cLags();
+  } else if (modo === "proj") {
+    tit = "Em 1 ano"; txt = proj;
+    cNuc(n ? ` · 80% em <b>${n.e.m80 == null ? "+3 anos" : n.e.m80 === 0 ? "já" : "~" + Math.round(n.e.m80) + "m"}</b>` : ""); cResto();
+  } else {
+    tit = "1 ano + 1 membro cai"; txt = proj + " · 1 membro a menos";
+    cNuc(); cLags();
+  }
+  return `<span class="lgt">${tit}</span><span class="lgx" title="${txt}">${txt}</span><span class="lgcs">${ch.join("")}</span>`;
+}
+const st = document.createElement("style"); st.textContent = "@keyframes pulsa{0%,100%{stroke-opacity:.15}50%{stroke-opacity:1}}"; (root.head || root).appendChild(st);
+
+let ult = performance.now(), raf = 0;
+function anda(t) { const dt = Math.min(.05, (t - ult) / 1000); ult = t;
+  parts.forEach(p => { const v = valor(p.e), vel = (35 + Math.min(1, v.bps / v.cap) * 240) / p.e._L; p.t = (p.t + vel * dt) % 1;
+    const [x, y] = ponto(p.e._pts, p.t); p.c.setAttribute("cx", x); p.c.setAttribute("cy", y);
+    p.c.setAttribute("fill", p.e._cor === C.ok ? "#DFF7E9" : p.e._cor); p.c.setAttribute("opacity", p.e._off ? 0 : v.bps / v.cap < .002 ? .2 : .95); });
+  raf = requestAnimationFrame(anda); }
+const botoes = root.querySelectorAll(".ctrl button");
+botoes.forEach(b => { b.classList.toggle("on", b.dataset.m === modo); b.addEventListener("click", () => {
+  botoes.forEach(x => x.classList.remove("on")); b.classList.add("on"); modo = b.dataset.m; pinta(); }); });
+pinta(); raf = requestAnimationFrame(anda);
+const api = {EQS, POPS, ENL, DES, ROTAS: window.ROTAS, CRUZ: window.CRUZ, AVAL: window.AVAL, pinta, valor, resumoEq, legendaModo,
+  modo: () => modo, parar: () => cancelAnimationFrame(raf)};
+
+return api;
+}
+
+MapaBanda(document, {"EQS": [{"id": "E0", "nome": "OLT 1", "x": 132, "y": 98, "w": 228, "h": 30, "fam": "pon_m", "modelo": "Fibrax GX-16", "pop": "P1", "popnome": "POP 1", "rack": "P1-Rack 1", "col": 0, "marca": "FIBRAX"}, {"id": "E1", "nome": "OLT 2", "x": 132, "y": 132, "w": 228, "h": 30, "fam": "pon_m", "modelo": "Fibrax GX-16", "pop": "P1", "popnome": "POP 1", "rack": "P1-Rack 1", "col": 0, "marca": "FIBRAX"}, {"id": "E2", "nome": "OLT 3", "x": 132, "y": 166, "w": 228, "h": 30, "fam": "pon_m", "modelo": "Fibrax GX-16", "pop": "P1", "popnome": "POP 1", "rack": "P1-Rack 1", "col": 0, "marca": "FIBRAX"}, {"id": "E3", "nome": "OLT 4", "x": 132, "y": 200, "w": 228, "h": 30, "fam": "pon_m", "modelo": "Fibrax GX-16", "pop": "P1", "popnome": "POP 1", "rack": "P1-Rack 1", "col": 0, "marca": "FIBRAX"}, {"id": "E4", "nome": "OLT 5", "x": 132, "y": 234, "w": 228, "h": 30, "fam": "pon_m", "modelo": "Fibrax GX-16", "pop": "P1", "popnome": "POP 1", "rack": "P1-Rack 1", "col": 0, "marca": "FIBRAX"}, {"id": "E5", "nome": "OLT 6", "x": 132, "y": 416, "w": 228, "h": 30, "fam": "pon_m", "modelo": "Fibrax GX-16", "pop": "P2", "popnome": "POP 2", "rack": "P2-Rack 1", "col": 0, "marca": "FIBRAX"}, {"id": "E6", "nome": "OLT 7", "x": 132, "y": 450, "w": 228, "h": 30, "fam": "pon_m", "modelo": "Fibrax GX-16", "pop": "P2", "popnome": "POP 2", "rack": "P2-Rack 1", "col": 0, "marca": "FIBRAX"}, {"id": "E7", "nome": "OLT 8", "x": 132, "y": 484, "w": 228, "h": 30, "fam": "pon_m", "modelo": "Fibrax GX-16", "pop": "P2", "popnome": "POP 2", "rack": "P2-Rack 1", "col": 0, "marca": "FIBRAX"}, {"id": "E8", "nome": "OLT 9", "x": 132, "y": 518, "w": 228, "h": 30, "fam": "pon_m", "modelo": "Fibrax GX-16", "pop": "P2", "popnome": "POP 2", "rack": "P2-Rack 1", "col": 0, "marca": "FIBRAX"}, {"id": "E9", "nome": "SW PARCEIRO", "x": 132, "y": 700, "w": 228, "h": 30, "fam": "sw_parceiro", "modelo": "Switch de parceiro (rede de terceiros)", "pop": "EXT", "popnome": "Rede de parceiro", "rack": "EXT-", "col": 0, "marca": "SWITCH"}, {"id": "E10", "nome": "BORDA", "x": 642, "y": 98, "w": 228, "h": 64, "fam": "rt_chassi", "modelo": "NetCore Edge R8 (chassi)", "pop": "P3", "popnome": "POP 3", "rack": "P3-Rack 1", "col": 1, "marca": "NETCORE"}, {"id": "E11", "nome": "CORE", "x": 642, "y": 166, "w": 228, "h": 30, "fam": "sw_core", "modelo": "Axis Core 48X", "pop": "P3", "popnome": "POP 3", "rack": "P3-Rack 1", "col": 1, "marca": "AXIS"}, {"id": "E12", "nome": "BNG", "x": 642, "y": 200, "w": 228, "h": 30, "fam": "rt_bng", "modelo": "NetCore BNG R2", "pop": "P3", "popnome": "POP 3", "rack": "P3-Rack 1", "col": 1, "marca": "NETCORE"}, {"id": "E13", "nome": "SW 1", "x": 642, "y": 234, "w": 228, "h": 30, "fam": "sw_agg", "modelo": "Axis Agg 48X6C", "pop": "P3", "popnome": "POP 3", "rack": "P3-Rack 1", "col": 1, "marca": "AXIS"}, {"id": "E14", "nome": "OLT 10", "x": 642, "y": 268, "w": 228, "h": 30, "fam": "pon_m", "modelo": "Fibrax GX-16", "pop": "P3", "popnome": "POP 3", "rack": "P3-Rack 1", "col": 1, "marca": "FIBRAX"}, {"id": "E15", "nome": "OLT 11", "x": 642, "y": 302, "w": 228, "h": 30, "fam": "pon_m", "modelo": "Fibrax GX-16", "pop": "P3", "popnome": "POP 3", "rack": "P3-Rack 1", "col": 1, "marca": "FIBRAX"}, {"id": "E16", "nome": "OLT 12", "x": 642, "y": 336, "w": 228, "h": 30, "fam": "pon_m", "modelo": "Fibrax GX-16", "pop": "P3", "popnome": "POP 3", "rack": "P3-Rack 1", "col": 1, "marca": "FIBRAX"}, {"id": "E17", "nome": "OLT 13", "x": 642, "y": 370, "w": 228, "h": 30, "fam": "pon_m", "modelo": "Fibrax GX-16", "pop": "P3", "popnome": "POP 3", "rack": "P3-Rack 1", "col": 1, "marca": "FIBRAX"}, {"id": "E18", "nome": "OLT 14", "x": 642, "y": 404, "w": 228, "h": 30, "fam": "pon_g", "modelo": "Fibrax GX-32", "pop": "P3", "popnome": "POP 3", "rack": "P3-Rack 1", "col": 1, "marca": "FIBRAX"}, {"id": "E19", "nome": "OLT 15", "x": 1024, "y": 98, "w": 228, "h": 30, "fam": "pon_m", "modelo": "Fibrax GX-16", "pop": "P3", "popnome": "POP 3", "rack": "P3-Rack 2", "col": 1, "marca": "FIBRAX"}, {"id": "E20", "nome": "OLT 16", "x": 642, "y": 586, "w": 228, "h": 30, "fam": "pon_m", "modelo": "Fibrax GX-16", "pop": "P4", "popnome": "POP 4", "rack": "P4-Rack 1", "col": 1, "marca": "FIBRAX"}, {"id": "E21", "nome": "OLT 17", "x": 642, "y": 620, "w": 228, "h": 30, "fam": "pon_g", "modelo": "Fibrax GX-32", "pop": "P4", "popnome": "POP 4", "rack": "P4-Rack 1", "col": 1, "marca": "FIBRAX"}, {"id": "E22", "nome": "OLT 18", "x": 642, "y": 654, "w": 228, "h": 30, "fam": "pon_g", "modelo": "Fibrax GX-32", "pop": "P4", "popnome": "POP 4", "rack": "P4-Rack 1", "col": 1, "marca": "FIBRAX"}, {"id": "E23", "nome": "SW 2", "x": 1534, "y": 98, "w": 228, "h": 30, "fam": "sw_agg", "modelo": "Axis Agg 48X6C", "pop": "P5", "popnome": "POP 5", "rack": "P5-Rack 1", "col": 2, "marca": "AXIS"}, {"id": "E24", "nome": "OLT 19", "x": 1534, "y": 132, "w": 228, "h": 30, "fam": "olt_cx8p", "modelo": "Optiline OL-8P", "pop": "P5", "popnome": "POP 5", "rack": "P5-Rack 1", "col": 2, "marca": "OPTILINE"}, {"id": "E25", "nome": "OLT 20", "x": 1534, "y": 166, "w": 228, "h": 30, "fam": "olt_cx4", "modelo": "Optiline OL-4", "pop": "P5", "popnome": "POP 5", "rack": "P5-Rack 1", "col": 2, "marca": "OPTILINE"}, {"id": "E26", "nome": "SW 3", "x": 1534, "y": 348, "w": 228, "h": 30, "fam": "sw_agg", "modelo": "Axis Agg 48X6C", "pop": "P6", "popnome": "POP 6", "rack": "P6-Rack 1", "col": 2, "marca": "AXIS"}, {"id": "E27", "nome": "OLT 21", "x": 1534, "y": 382, "w": 228, "h": 30, "fam": "pon_m", "modelo": "Fibrax GX-16", "pop": "P6", "popnome": "POP 6", "rack": "P6-Rack 1", "col": 2, "marca": "FIBRAX"}, {"id": "E28", "nome": "OLT 22", "x": 1534, "y": 416, "w": 228, "h": 30, "fam": "pon_p", "modelo": "Fibrax GX-8", "pop": "P6", "popnome": "POP 6", "rack": "P6-Rack 1", "col": 2, "marca": "FIBRAX"}, {"id": "E29", "nome": "OLT 23", "x": 1534, "y": 450, "w": 228, "h": 30, "fam": "olt_cx8", "modelo": "Optiline OL-8", "pop": "P6", "popnome": "POP 6", "rack": "P6-Rack 1", "col": 2, "marca": "OPTILINE"}, {"id": "E30", "nome": "OLT 24", "x": 1534, "y": 632, "w": 228, "h": 30, "fam": "olt_cx8", "modelo": "Optiline OL-8", "pop": "P7", "popnome": "POP 7", "rack": "P7-Rack 1", "col": 2, "marca": "OPTILINE"}, {"id": "E31", "nome": "OLT 25", "x": 1534, "y": 666, "w": 228, "h": 30, "fam": "pon_p", "modelo": "Fibrax GX-8", "pop": "P7", "popnome": "POP 7", "rack": "P7-Rack 1", "col": 2, "marca": "FIBRAX"}], "POPS": [{"sigla": "P1", "nome": "POP 1", "x": 70, "y": 20, "w": 380, "h": 278, "racks": [{"id": "P1-Rack 1", "nome": "Rack 1", "x": 86, "y": 72, "w": 348, "h": 210}], "col": 0, "n": 5, "ext": false}, {"sigla": "P2", "nome": "POP 2", "x": 70, "y": 338, "w": 380, "h": 244, "racks": [{"id": "P2-Rack 1", "nome": "Rack 1", "x": 86, "y": 390, "w": 348, "h": 176}], "col": 0, "n": 4, "ext": false}, {"sigla": "EXT", "nome": "Rede de parceiro", "x": 70, "y": 622, "w": 380, "h": 142, "racks": [{"id": "EXT-", "nome": "", "x": 86, "y": 674, "w": 348, "h": 74}], "col": 0, "n": 1, "ext": true}, {"sigla": "P3", "nome": "POP 3", "x": 580, "y": 20, "w": 762, "h": 448, "racks": [{"id": "P3-Rack 1", "nome": "Rack 1", "x": 596, "y": 72, "w": 348, "h": 380}, {"id": "P3-Rack 2", "nome": "Rack 2", "x": 978, "y": 72, "w": 348, "h": 74}], "col": 1, "n": 10, "ext": false}, {"sigla": "P4", "nome": "POP 4", "x": 580, "y": 508, "w": 762, "h": 210, "racks": [{"id": "P4-Rack 1", "nome": "Rack 1", "x": 596, "y": 560, "w": 348, "h": 142}], "col": 1, "n": 3, "ext": false}, {"sigla": "P5", "nome": "POP 5", "x": 1472, "y": 20, "w": 380, "h": 210, "racks": [{"id": "P5-Rack 1", "nome": "Rack 1", "x": 1488, "y": 72, "w": 348, "h": 142}], "col": 2, "n": 3, "ext": false}, {"sigla": "P6", "nome": "POP 6", "x": 1472, "y": 270, "w": 380, "h": 244, "racks": [{"id": "P6-Rack 1", "nome": "Rack 1", "x": 1488, "y": 322, "w": 348, "h": 176}], "col": 2, "n": 4, "ext": false}, {"sigla": "P7", "nome": "POP 7", "x": 1472, "y": 554, "w": 380, "h": 176, "racks": [{"id": "P7-Rack 1", "nome": "Rack 1", "x": 1488, "y": 606, "w": 348, "h": 108}], "col": 2, "n": 2, "ext": false}], "ENL": [{"a": "E2", "b": "E1", "nome": "OLT 3 – OLT 2", "cap": 1.0, "capTxt": "10G", "pico": 0.287, "agora": 0.063, "proj": 0.331, "uso": 0.287, "m80": null, "quando": "sex 17h", "membros": [], "um_g": false, "nucleo": false}, {"a": "E6", "b": "E5", "nome": "OLT 7 – OLT 6", "cap": 1.0, "capTxt": "10G", "pico": 0.48, "agora": 0.174, "proj": 0.553, "uso": 0.48, "m80": null, "quando": "qui 21h", "membros": [], "um_g": false, "nucleo": false}, {"a": "E6", "b": "E7", "nome": "OLT 7 – OLT 8", "cap": 1.0, "capTxt": "10G", "pico": 0.232, "agora": 0.075, "proj": 0.267, "uso": 0.232, "m80": null, "quando": "ter 18h", "membros": [], "um_g": false, "nucleo": false}, {"a": "E5", "b": "E13", "nome": "OLT 6 – SW 1 (LAG 2x10G)", "cap": 1.0, "capTxt": "20G", "pico": 0.352, "agora": 0.128, "proj": 0.406, "uso": 0.352, "m80": null, "quando": "qui 21h", "membros": [{"pa": "OLT 6 porta 1", "pb": "SW 1 porta 1", "cap": 0.5, "pico": 0.162, "agora": 0.057, "proj": 0.187, "status": 1, "quando": "seg 21h"}, {"pa": "OLT 6 porta 2", "pb": "SW 1 porta 2", "cap": 0.5, "pico": 0.209, "agora": 0.071, "proj": 0.241, "status": 1, "quando": "qui 21h"}], "um_g": false, "nucleo": false}, {"a": "E7", "b": "E8", "nome": "OLT 8 – OLT 9", "cap": 1.0, "capTxt": "10G", "pico": 0.151, "agora": 0.018, "proj": 0.174, "uso": 0.151, "m80": null, "quando": "dom 17h", "membros": [], "um_g": false, "nucleo": false}, {"a": "E14", "b": "E13", "nome": "OLT 10 – SW 1", "cap": 1.0, "capTxt": "10G", "pico": 0.255, "agora": 0.078, "proj": 0.294, "uso": 0.255, "m80": null, "quando": "qua 21h", "membros": [], "um_g": false, "nucleo": false}, {"a": "E15", "b": "E13", "nome": "OLT 11 – SW 1", "cap": 1.0, "capTxt": "10G", "pico": 0.172, "agora": 0.071, "proj": 0.199, "uso": 0.172, "m80": null, "quando": "sex 20h", "membros": [], "um_g": false, "nucleo": false}, {"a": "E16", "b": "E13", "nome": "OLT 12 – SW 1", "cap": 1.0, "capTxt": "10G", "pico": 0.263, "agora": 0.064, "proj": 0.303, "uso": 0.263, "m80": null, "quando": "ter 21h", "membros": [], "um_g": false, "nucleo": false}, {"a": "E19", "b": "E13", "nome": "OLT 15 – SW 1", "cap": 1.0, "capTxt": "10G", "pico": 0.204, "agora": 0.062, "proj": 0.235, "uso": 0.204, "m80": null, "quando": "qua 23h", "membros": [], "um_g": false, "nucleo": false}, {"a": "E20", "b": "E21", "nome": "OLT 16 – OLT 17", "cap": 1.0, "capTxt": "10G", "pico": 0.417, "agora": 0.143, "proj": 0.481, "uso": 0.417, "m80": null, "quando": "sáb 14h", "membros": [], "um_g": false, "nucleo": false}, {"a": "E20", "b": "E22", "nome": "OLT 16 – OLT 18", "cap": 1.0, "capTxt": "10G", "pico": 0.156, "agora": 0.05, "proj": 0.179, "uso": 0.156, "m80": null, "quando": "sáb 00h", "membros": [], "um_g": false, "nucleo": false}, {"a": "E17", "b": "E13", "nome": "OLT 13 – SW 1", "cap": 1.0, "capTxt": "10G", "pico": 0.183, "agora": 0.045, "proj": 0.211, "uso": 0.183, "m80": null, "quando": "qui 20h", "membros": [], "um_g": false, "nucleo": false}, {"a": "E27", "b": "E26", "nome": "OLT 21 – SW 3", "cap": 1.0, "capTxt": "10G", "pico": 0.077, "agora": 0.01, "proj": 0.089, "uso": 0.077, "m80": null, "quando": "qui 23h", "membros": [], "um_g": false, "nucleo": false}, {"a": "E13", "b": "E23", "nome": "SW 1 – SW 2", "cap": 1.0, "capTxt": "10G", "pico": 0.058, "agora": 0.019, "proj": 0.067, "uso": 0.058, "m80": null, "quando": "qui 11h", "membros": [], "um_g": false, "nucleo": false}, {"a": "E13", "b": "E26", "nome": "SW 1 – SW 3", "cap": 1.0, "capTxt": "100G", "pico": 0.086, "agora": 0.035, "proj": 0.099, "uso": 0.086, "m80": null, "quando": "seg 21h", "membros": [], "um_g": false, "nucleo": true}, {"a": "E13", "b": "E9", "nome": "SW 1 – SW PARCEIRO (rota A)", "cap": 1.0, "capTxt": "10G", "pico": 0.05, "agora": 0.013, "proj": 0.058, "uso": 0.05, "m80": null, "quando": "sex 10h", "membros": [], "um_g": false, "nucleo": false}, {"a": "E13", "b": "E9", "nome": "SW 1 – SW PARCEIRO (rota B)", "cap": 1.0, "capTxt": "10G", "pico": 0.056, "agora": 0.011, "proj": 0.065, "uso": 0.056, "m80": null, "quando": "dom 15h", "membros": [], "um_g": false, "nucleo": false}, {"a": "E30", "b": "E29", "nome": "OLT 24 – OLT 23", "cap": 1.0, "capTxt": "1G", "pico": 0.181, "agora": 0.085, "proj": 0.209, "uso": 0.181, "m80": null, "quando": "seg 17h", "membros": [], "um_g": true, "nucleo": false}, {"a": "E26", "b": "E23", "nome": "SW 3 – SW 2", "cap": 1.0, "capTxt": "10G", "pico": 0.055, "agora": 0.0, "proj": 0.064, "uso": 0.055, "m80": null, "quando": "qui 11h", "membros": [], "um_g": false, "nucleo": false}, {"a": "E26", "b": "E28", "nome": "SW 3 – OLT 22", "cap": 1.0, "capTxt": "10G", "pico": 0.062, "agora": 0.002, "proj": 0.071, "uso": 0.062, "m80": null, "quando": "sáb 18h", "membros": [], "um_g": false, "nucleo": false}, {"a": "E31", "b": "E30", "nome": "OLT 25 – OLT 24", "cap": 1.0, "capTxt": "1G", "pico": 0.186, "agora": 0.0, "proj": 0.214, "uso": 0.186, "m80": null, "quando": "seg 09h", "membros": [], "um_g": true, "nucleo": false}, {"a": "E26", "b": "E29", "nome": "SW 3 – OLT 23", "cap": 1.0, "capTxt": "10G", "pico": 0.195, "agora": 0.067, "proj": 0.225, "uso": 0.195, "m80": null, "quando": "qui 19h", "membros": [], "um_g": false, "nucleo": false}, {"a": "E0", "b": "E13", "nome": "OLT 1 – SW 1 (LAG 2x10G)", "cap": 1.0, "capTxt": "20G", "pico": 0.46, "agora": 0.164, "proj": 0.53, "uso": 0.46, "m80": null, "quando": "seg 21h", "membros": [{"pa": "OLT 1 porta 1", "pb": "SW 1 porta 1", "cap": 0.5, "pico": 0.245, "agora": 0.081, "proj": 0.282, "status": 1, "quando": "ter 21h"}, {"pa": "OLT 1 porta 2", "pb": "SW 1 porta 2", "cap": 0.5, "pico": 0.251, "agora": 0.084, "proj": 0.289, "status": 1, "quando": "seg 21h"}], "um_g": false, "nucleo": false}, {"a": "E20", "b": "E13", "nome": "OLT 16 – SW 1 (LAG 2x10G)", "cap": 1.0, "capTxt": "20G", "pico": 0.299, "agora": 0.128, "proj": 0.345, "uso": 0.299, "m80": null, "quando": "ter 22h", "membros": [{"pa": "OLT 16 porta 1", "pb": "SW 1 porta 1", "cap": 0.5, "pico": 0.178, "agora": 0.057, "proj": 0.205, "status": 1, "quando": "ter 13h"}, {"pa": "OLT 16 porta 2", "pb": "SW 1 porta 2", "cap": 0.5, "pico": 0.172, "agora": 0.07, "proj": 0.198, "status": 1, "quando": "ter 22h"}], "um_g": false, "nucleo": false}, {"a": "E13", "b": "E12", "nome": "SW 1 – BNG (LAG 4x10G)", "cap": 1.0, "capTxt": "40G", "pico": 0.724, "agora": 0.317, "proj": 0.834, "uso": 0.724, "m80": 8.5, "quando": "seg 21h", "membros": [], "um_g": false, "nucleo": true}, {"a": "E24", "b": "E23", "nome": "OLT 19 – SW 2", "cap": 1.0, "capTxt": "10G", "pico": 0.01, "agora": 0.001, "proj": 0.012, "uso": 0.01, "m80": null, "quando": "qui 22h", "membros": [], "um_g": false, "nucleo": false}, {"a": "E25", "b": "E23", "nome": "OLT 20 – SW 2", "cap": 1.0, "capTxt": "10G", "pico": 0.0, "agora": 0.0, "proj": 0.0, "uso": 0.0, "m80": null, "quando": "qua 03h", "membros": [], "um_g": false, "nucleo": false}, {"a": "E12", "b": "E11", "nome": "BNG – CORE (LAG 4x10G)", "cap": 1.0, "capTxt": "40G", "pico": 0.708, "agora": 0.304, "proj": 0.816, "uso": 0.708, "m80": 10.3, "quando": "seg 22h", "membros": [], "um_g": false, "nucleo": true}, {"a": "E11", "b": "E10", "nome": "CORE – BORDA (LAG 4x10G)", "cap": 1.0, "capTxt": "40G", "pico": 0.716, "agora": 0.306, "proj": 0.825, "uso": 0.716, "m80": 9.4, "quando": "seg 21h", "membros": [], "um_g": false, "nucleo": true}, {"a": "E18", "b": "E13", "nome": "OLT 14 – SW 1", "cap": 1.0, "capTxt": "10G", "pico": 0.027, "agora": 0.002, "proj": 0.031, "uso": 0.027, "m80": null, "quando": "sáb 19h", "membros": [], "um_g": false, "nucleo": false}, {"a": "E3", "b": "E1", "nome": "OLT 4 – OLT 2", "cap": 1.0, "capTxt": "10G", "pico": 0.355, "agora": 0.11, "proj": 0.409, "uso": 0.355, "m80": null, "quando": "sex 19h", "membros": [], "um_g": false, "nucleo": false}, {"a": "E3", "b": "E4", "nome": "OLT 4 – OLT 5", "cap": 1.0, "capTxt": "10G", "pico": 0.17, "agora": 0.031, "proj": 0.196, "uso": 0.17, "m80": null, "quando": "sex 20h", "membros": [], "um_g": false, "nucleo": false}, {"a": "E3", "b": "E5", "nome": "OLT 4 – OLT 6 (backup)", "cap": 1.0, "capTxt": "10G", "pico": 0.0, "agora": 0.0, "proj": 0.0, "uso": 0.0, "m80": null, "quando": "dom 09h", "membros": [], "um_g": false, "nucleo": false}, {"a": "E1", "b": "E0", "nome": "OLT 2 – OLT 1 (LAG 2x10G)", "cap": 1.0, "capTxt": "20G", "pico": 0.381, "agora": 0.137, "proj": 0.439, "uso": 0.381, "m80": null, "quando": "seg 22h", "membros": [{"pa": "OLT 2 porta 1", "pb": "OLT 1 porta 1", "cap": 0.5, "pico": 0.213, "agora": 0.063, "proj": 0.245, "status": 1, "quando": "qui 22h"}, {"pa": "OLT 2 porta 2", "pb": "OLT 1 porta 2", "cap": 0.5, "pico": 0.23, "agora": 0.074, "proj": 0.265, "status": 1, "quando": "sex 17h"}], "um_g": false, "nucleo": false}], "COLS": {"0": [70, 450], "1": [580, 1342], "2": [1472, 1852]}, "modo": "pico", "LAGF": {"OLT 6 – SW 1 (LAG 2x10G)": 0.5, "SW 1 – SW 3": 0.75, "OLT 1 – SW 1 (LAG 2x10G)": 0.5, "OLT 16 – SW 1 (LAG 2x10G)": 0.5, "SW 1 – BNG (LAG 4x10G)": 0.75, "BNG – CORE (LAG 4x10G)": 0.75, "CORE – BORDA (LAG 4x10G)": 0.75, "OLT 2 – OLT 1 (LAG 2x10G)": 0.5}, "projCurta": "pico 7 dias × 1,15 · crescimento da base nos últimos 120 dias"});
+</script>
+</body></html>
